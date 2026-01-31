@@ -1,70 +1,141 @@
-# Getting Started with Create React App
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# Spring AI + Ollama Streaming Chat Application
 
-## Available Scripts
+## Overview
 
-In the project directory, you can run:
+This project is a full-stack AI chat application built using the following technologies:
 
-### `npm start`
+* **Spring Boot (Java 21)** with **Spring AI (Ollama)**
+* **React** for the frontend
+* **Ollama** running locally as the LLM runtime
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+The application demonstrates **real-time streaming of AI responses** from a locally running Ollama model to a React-based user interface.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## Required Software
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Ensure the following software is installed on your system:
 
-### `npm run build`
+* **Java 21**
+* **Node.js 18+**
+* **Ollama (installed locally)**
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+---
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Ollama Requirement
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Ollama must be installed on the system for this application to function.
 
-### `npm run eject`
+Download and install Ollama from:
+[https://ollama.com](https://ollama.com)
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Once installed, Ollama runs locally and listens on its default port.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+The application is configured to **automatically pull the required model** if it is not already present on the system.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+---
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Backend Configuration
 
-## Learn More
+### `application.properties`
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```properties
+spring.application.name=SpringOllamaAi
+spring.ai.ollama.chat.options.model=llama3.2:3b
+spring.ai.ollama.init.pull-model-strategy=when_missing
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Configuration Behavior
 
-### Code Splitting
+* The model **`llama3.2:3b`** (can be changed to any supported model):
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+  * Is automatically pulled **only if it is missing**
+  * Does **not** need to be downloaded manually
 
-### Analyzing the Bundle Size
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+## Backend API
 
-### Making a Progressive Web App
+### Streaming Chat Endpoint
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+**Endpoint**
 
-### Advanced Configuration
+```
+POST /api/chat/stream
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+**Consumes**
 
-### Deployment
+```json
+{
+  "message": "User input text"
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+**Produces**
 
-### `npm run build` fails to minify
+```
+text/plain (streamed)
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+### Controller Behavior
+
+* Accepts a simple JSON request body
+* Uses **Spring AI `ChatClient`**
+* Streams AI-generated text incrementally using `Flux<String>`
+
+---
+
+## Frontend Overview
+
+### Technology Stack
+
+* **React**
+* **Fetch API** with streaming support (`ReadableStream`)
+* **Markdown rendering** with syntax highlighting
+
+### Core Features
+
+* Displays AI responses as they stream in real time
+* Automatically scrolls to the latest message
+* Disables user input while a response is being generated
+* Supports Markdown formatting and code blocks in AI output
+
+---
+
+## Application Flow
+
+1. The user sends a message from the React UI
+2. React sends a POST request to the backend streaming endpoint
+3. Spring AI forwards the prompt to Ollama
+4. Ollama generates tokens incrementally
+5. The backend streams tokens as plain text
+6. The frontend appends each chunk to the active AI message
+
+---
+
+## Running the Application
+
+### Start the Backend
+
+```bash
+./mvnw spring-boot:run
+```
+
+The backend runs at:
+[http://localhost:8080](http://localhost:8080)
+
+---
+
+### Start the Frontend
+
+```bash
+npm install
+npm start
+```
+
+The frontend runs at:
+[http://localhost:3000](http://localhost:3000)
+
+---
